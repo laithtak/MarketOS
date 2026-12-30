@@ -7,6 +7,9 @@
 <label>Campaign name<input name="title" required maxlength="120"></label>
 <label>Ideal customer<textarea name="audience" required maxlength="500"></textarea></label>
 <label>Offer and call to action<textarea name="offer" required maxlength="500"></textarea></label>
-<label>Channel<input name="channel" required maxlength="120" placeholder="LinkedIn, email, webinar…"></label>
-<label>Budget in USD<input type="number" min="0" max="10000000000" name="budget" required></label>
+<label>Channels, comma-separated (up to 8)<input name="channel" required maxlength="120" placeholder="LinkedIn, email, webinar…"></label>
+<label>Reuse brand rules<select id="reuse"><option value="">Start fresh</option></select></label>
+<label>Brand voice and approved facts<textarea name="brand" maxlength="1000"></textarea></label>
+<label>Restricted phrases, comma-separated<input name="blocked" maxlength="500"></label>
+<label>Budget per channel in USD<input type="number" min="0" max="10000000000" name="budget" required></label>
 <p role="alert"></p><section><button type="button" id="cancel">Cancel</button><button>Create brief</button></section></form></dialog></body></html>

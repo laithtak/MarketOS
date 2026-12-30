@@ -33,3 +33,5 @@ hr{border:0;border-top:1px solid #dce4e0;margin:24px 0}
 article section{flex-wrap:wrap;margin:10px 0}
 mark{background:#dcf5ca;color:#205640;padding:5px 11px;border-radius:20px}
 @media(max-width:760px){#metrics{grid-template-columns:1fr 1fr}.grid{display:block}aside{margin-bottom:14px}nav{max-height:180px;overflow:auto}#metrics div,article,aside{padding:14px}h1{font-size:26px}strong{font-size:21px}}
+#reuse{display:block;width:100%;margin:6px 0 14px}
+summary{cursor:pointer;color:#14604f;font-weight:600;margin:14px 0}

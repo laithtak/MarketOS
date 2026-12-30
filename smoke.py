@@ -34,5 +34,14 @@ try:
   a.reload()
   a.wait_for_selector('select')
   assert a.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  a.click('summary')
+  for k,v in dict(impressions='1000',clicks='50',conversions='5',spend='100').items():
+   a.fill('[name='+k+']',v)
+  a.click('#measure button')
+  a.wait_for_selector('text=$20.00')
+  a.click('#variant button')
+  a.wait_for_selector('#copy')
+  assert a.input_value('#copy')=='Test <script>alert(1)</script>'
+  assert not a.locator('#launch').count()
   print('Browser flow passed')
 finally:p.terminate()

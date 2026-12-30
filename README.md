@@ -13,9 +13,20 @@
 
 </div>
 
-MarketOS is a go-to-market workspace for a small team. Editors and reviewers share a campaign brief, an approval history, and a sales pipeline. The dashboard shows which campaigns need review and how much revenue the team has recorded.
+MarketOS is an AI-native marketing operating system for planning campaigns, generating on-brand content, coordinating channel delivery and measuring outcomes. Its enterprise goal is to automate the campaign lifecycle while keeping approval, publication and optimization under human control.
 
-> **Release status — internal pilot.** All users share one workspace. Your team publishes approved copy through its own channels and records the placement in MarketOS. AI drafting is optional.
+> **Internal pilot.** Editors and reviewers work in configurable workspaces. AI and webhook delivery are opt-in. Use the [operations guide](docs/operations.md) before connecting live systems.
+
+## From brief to experiment
+
+| Capability | What the current release does |
+| --- | --- |
+| Campaign orchestration | Enter up to eight comma-separated channels to create independent drafts in one transaction. Budget applies to each channel. |
+| Brand intelligence | Reuse voice guidelines, approved facts and restricted phrases from a previous brief. Submission checks literal phrases, not semantic or legal compliance. |
+| AI content workflow | A planner proposes an angle, a writer drafts the copy and a brand editor revises it. A person decides what to submit. |
+| Channel execution | After approval an editor can explicitly dispatch to a configured gateway. Manual placement remains available. |
+| Performance analytics | Enter cumulative impressions, clicks, conversions and spend. Inspect click rate, conversion per click and cost per conversion. |
+| Governed optimization | A rule-based suggestion starts a separate draft with the original baseline. Compare conversion rates after launch. No automatic spend changes or publication. |
 
 ## Campaign workflow
 
@@ -25,14 +36,15 @@ flowchart LR
     B -->|Request edits| A
     B -->|Approve| C[Approved]
     C -->|Record placement| D[Live]
-    D --> E[Track deals]
+    D --> E[Measure results]
+    E -->|New experiment| A
 ```
 
 | Step | Who | What happens |
 | --- | --- | --- |
 | Write the brief | Editor | Define the audience, offer, channel and budget. Write copy or generate a draft. |
 | Review the copy | Reviewer | Approve the submission or return it with feedback. Reviewers cannot write campaign copy. |
-| Record publication | Either role | Publish externally, then enter the live URL or delivery reference. |
+| Record publication | Either role | Verify publication, then enter the live URL or delivery reference. |
 | Track outcomes | Either role | Add accounts, assign deal values and update stages as opportunities progress. |
 
 ### Reading the dashboard
@@ -83,7 +95,7 @@ The command prints temporary credentials for local use. HTTP Basic credentials c
 | `ORIGIN` | `http://127.0.0.1:3000` | Exact browser origin for writes. Update it when changing ports. |
 | `OPENAI_API_KEY` / `OPENAI_MODEL` | Disabled | Enable drafting with a compatible Chat Completions model |
 
-**AI data flow.** When an editor selects **Draft with OpenAI**, MarketOS sends the title, channel, audience and offer to OpenAI. Generated copy follows the same review process as manual copy. If the provider times out after 20 seconds, the editor can continue writing manually.
+**AI data flow.** On editor request, the server calls the same configured OpenAI model three times with different instructions. Inputs include the brief, brand rules and any experiment hypothesis and baseline. No deal records or account names are included automatically. Calls share a 45-second deadline. Editors can continue manually if generation fails.
 
 ## Testing and deployment
 
@@ -104,7 +116,7 @@ For an internal deployment, run one instance behind an HTTPS reverse proxy with 
 - [Browser UI](public/) uses plain HTML, CSS and JavaScript. Refresh to see another user's changes. Stale writes are rejected.
 - [API tests](test.mjs) cover permissions, workflow rules and restart persistence. [Browser tests](smoke.py) exercise the interface.
 - The API loads the full workspace. The activity view shows up to eight actions per campaign from the latest 100 global events. It does not retain an immutable copy of each revision.
-- Tenant isolation, SSO, CRM synchronization and automatic publishing are outside the current release.
+- Workspace filtering is application-level. SSO, durable background workers, native ad platform connectors, automatic attribution and independently audited tenant isolation remain open.
 
 </details>
 
