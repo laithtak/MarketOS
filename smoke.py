@@ -28,11 +28,11 @@ try:
   r.fill('[name=account]','Acme')
   r.fill('[name=value]','500')
   r.click('#add button')
-  r.select_option('select','Won')
+  r.select_option('select[name=stage]','Won')
   r.click('#move-0 button')
   r.wait_for_selector('#metrics div:nth-child(2) strong:text("$500")')
   a.reload()
-  a.wait_for_selector('select')
+  a.wait_for_selector('select[name=stage]')
   assert a.evaluate('document.documentElement.scrollWidth<=innerWidth')
   a.click('summary')
   for k,v in dict(impressions='1000',clicks='50',conversions='5',spend='100').items():
