@@ -6,7 +6,7 @@ p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,USERS=json.dumps(us
 try:
  assert p.stdout.readline()
  with sync_playwright() as w:
-  b=w.chromium.launch()
+  b=w.chromium.launch(executable_path=os.getenv('CHROME_PATH'))
   def page(role,width):
    a=b.new_page(http_credentials=dict(username=role,password=pw),viewport=dict(width=width,height=840))
    a.set_default_timeout(10000)
