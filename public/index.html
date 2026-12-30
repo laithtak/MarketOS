@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MarketOS · Launch desk</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body><header><b>◩ MarketOS</b><span id="user"></span></header>
+<main><section><h1>Launch desk</h1><button id="new" hidden>＋ New campaign</button></section>
+<div id="metrics"></div><p id="error" role="alert"></p>
+<div class="grid"><aside><h3>Campaigns</h3><nav></nav></aside><article></article></div></main>
+<dialog><form id="create"><h2>New campaign</h2>
+<label>Campaign name<input name="title" required maxlength="120"></label>
+<label>Ideal customer<textarea name="audience" required maxlength="500"></textarea></label>
+<label>Offer and call to action<textarea name="offer" required maxlength="500"></textarea></label>
+<label>Channel<input name="channel" required maxlength="120" placeholder="LinkedIn, email, webinar…"></label>
+<label>Budget in USD<input type="number" min="0" max="10000000000" name="budget" required></label>
+<p role="alert"></p><section><button type="button" id="cancel">Cancel</button><button>Create brief</button></section></form></dialog></body></html>
