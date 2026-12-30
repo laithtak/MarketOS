@@ -21,6 +21,7 @@ try:
   a.click('#submit button:text("Submit")')
   a.wait_for_selector('text=Waiting for an independent')
   r=page('reviewer',1200)
+  assert r.locator('#new').is_hidden()
   r.click('#approve button')
   r.fill('[name=proof]','ref')
   r.click('#launch button')

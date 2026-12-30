@@ -16,6 +16,7 @@ function showError(e){
 }
 async function load(id){
   state=await api()
+  $('#new').hidden=state.role!=='editor'
   const deals=state.campaigns.flatMap(c=>c.deals)
   const total=items=>usd(items.reduce((s,d)=>s+d.value,0))
   $('#user').textContent=state.name+' · '+state.role
@@ -31,14 +32,16 @@ function render(id){
   $('nav').innerHTML=state.campaigns.map(c=>`<button data-id="${c.id}" class="${c.id===id?'active':''}">${esc(c.title)}<small>${esc(c.channel)} · ${c.stage}</small></button>`).join('')||'No campaigns yet'
   const c=current
   if(!c){
+    if(state.role==='reviewer'){ $('article').innerHTML='<h2>Review queue</h2><p>Campaigns will appear here when an editor creates a brief.</p>'; return }
     $('article').innerHTML='<h2>Plan your first launch</h2><p>Create a brief, draft your message and ask a teammate to review it. Once published, track accounts through to closed revenue.</p>'
     return
   }
   let panel=''
-  if(c.stage==='Draft') panel=`
+  if(c.stage==='Draft' && state.role==='editor') panel=`
     ${c.feedback?'<p>Reviewer feedback · '+esc(c.feedback)+'</p>':''}
     <form id="submit"><label>Campaign copy<textarea id="copy" name="copy" required maxlength="5000">${esc(c.copy)}</textarea></label>
     <section><button class="secondary" value="save">Save draft</button><button>Submit for review</button>${state.ai?'<button class="secondary" type="button" id="generate">Draft with OpenAI</button>':''}</section></form>`
+  else if(c.stage==='Draft') panel='<p>Waiting for an editor to submit copy.</p>'
   else panel=`<div class="copy">${esc(c.copy)}</div><small>Written by ${esc(c.author)}</small>`
   if(c.stage==='Review') panel+=state.role==='reviewer'&&![c.author,c.owner].includes(state.name)?
     '<form id="approve"><p><button>Approve copy</button></p></form><form id="return"><label>Requested changes<input name="feedback" maxlength="500" required></label><button class="secondary">Return for edits</button></form>':

@@ -33,6 +33,8 @@ function money(value) {
 }
 function mutate(p,user) {
   const {name,role}=user
+  if(['create','save','submit'].includes(p.action) && role!=='editor')
+    fail(403,'Only editors can write campaigns')
   let id=p.id, c
   if(p.action==='create') {
     c={title:field(p.title), audience:field(p.audience,500),offer:field(p.offer,500),
@@ -145,7 +147,10 @@ createServer(async(req,res)=>{
     let p
     try {p=JSON.parse(Buffer.concat(chunks).toString())}catch{}
     if(!p || typeof p!=='object') fail(400,'Invalid JSON')
-    if(p.action==='generate') return send(200,await generate(p,user.name))
+    if(p.action==='generate') {
+      if(user.role!=='editor') fail(403,'Only editors can generate copy')
+      return send(200,await generate(p,user.name))
+    }
     db.exec('BEGIN IMMEDIATE')
     let result
     try {result=mutate(p,user);db.exec('COMMIT')}

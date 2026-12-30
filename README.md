@@ -1,38 +1,113 @@
+<div align="center">
+
 # MarketOS
 
-A single-team launch desk for campaign briefs, human review, placement records and opportunity tracking. Designed for a small internal pilot. Uses Node 24, SQLite and browser JavaScript with no third-party runtime packages.
+**Plan a campaign, get the copy approved, and track the deals it brings in.**
 
-## Run locally
+[![Verify MarketOS](https://github.com/laithtak/MarketOS/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/laithtak/MarketOS/actions/workflows/check.yml)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-236347)
+![SQLite](https://img.shields.io/badge/Storage-SQLite-18577E)
+[![MIT license](https://img.shields.io/badge/License-MIT-555)](LICENSE)
 
-From the repository root, with Node 24 installed, generate temporary credentials and start the server.
+[Quick start](#quick-start) · [Campaign workflow](#campaign-workflow) · [Configuration](#configuration) · [Deployment guide](docs/operations.md)
+
+</div>
+
+MarketOS is a go-to-market workspace for a small team. Editors and reviewers share a campaign brief, an approval history, and a sales pipeline. The dashboard shows which campaigns need review and how much revenue the team has recorded.
+
+> **Release status — internal pilot.** All users share one workspace. Your team publishes approved copy through its own channels and records the placement in MarketOS. AI drafting is optional.
+
+## Campaign workflow
+
+```mermaid
+flowchart LR
+    A[Draft] -->|Submit| B[Review]
+    B -->|Request edits| A
+    B -->|Approve| C[Approved]
+    C -->|Record placement| D[Live]
+    D --> E[Track deals]
+```
+
+| Step | Who | What happens |
+| --- | --- | --- |
+| Write the brief | Editor | Define the audience, offer, channel and budget. Write copy or generate a draft. |
+| Review the copy | Reviewer | Approve the submission or return it with feedback. Reviewers cannot write campaign copy. |
+| Record publication | Either role | Publish externally, then enter the live URL or delivery reference. |
+| Track outcomes | Either role | Add accounts, assign deal values and update stages as opportunities progress. |
+
+### Reading the dashboard
+
+For example, a webinar brings in three deals. One is qualified at $4,000, one has a $6,000 proposal, and one closes for $2,500. The dashboard shows **$10,000 in open pipeline** and **$2,500 in won revenue**.
+
+| Metric | Calculation |
+| --- | --- |
+| Open pipeline | Total value of Lead, Qualified and Proposal deals |
+| Won revenue | Total value of deals manually marked Won |
+| Accounts | Entries across campaigns. The same account can appear in multiple campaigns. |
+| In review | Campaigns awaiting a reviewer’s decision |
+
+Amounts use whole US dollars. Budgets represent planned spend. Record each deal once to avoid double-counting revenue.
+
+## Quick start
+
+Use Node.js 24 from the repository root. The application uses built-in Node modules and SQLite, so there is no package installation step.
 
 ```bash
-export USERS="$(node -e 'console.log(JSON.stringify(Object.fromEntries(["editor","reviewer"].map(role=>[role,{role,password:require("node:crypto").randomUUID()}]))))')"
+git clone https://github.com/laithtak/MarketOS.git
+cd MarketOS
+export USERS="$(node -e '
+  const users = {}
+  for (const role of ["editor", "reviewer"]) {
+    users[role] = { role, password: require("node:crypto").randomUUID() }
+  }
+  console.log(JSON.stringify(users))
+')"
 echo "$USERS"
 node server.mjs
 ```
 
-Open http://127.0.0.1:3000 in separate browser profiles for editor and reviewer. Keep the generated passwords private. HTTP Basic credentials remain cached by the browser. Use a private profile and close all private windows when done. Changing USERS requires restarting the service.
+1. Open [localhost on port 3000](http://127.0.0.1:3000) and sign in as `editor` with the password printed above.
+2. Create a campaign and submit copy. Save unfinished drafts before navigating away.
+3. Open the same URL in a separate browser profile and sign in as `reviewer`. Approve the copy or request changes.
+4. Refresh the editor view to see the decision. After publication, record the placement and add a deal.
 
-1. As editor, create a brief with audience, offer, channel and whole-dollar USD budget. Save drafts explicitly before navigating away.
-2. Submit the copy. A reviewer other than the creator and submitter can approve or request changes. Refresh after another person acts. Stale writes fail with HTTP 409.
-3. Publish approved copy outside MarketOS. Enter the placement reference to mark it live. MarketOS does not verify delivery, send messages or purchase ads.
-4. Add accounts and update stages. Open pipeline sums Lead, Qualified and Proposal. Won revenue uses manually recorded Won amounts. Accounts count campaign opportunities and can repeat across campaigns. Avoid double attribution. Budget is planned spend. No ROI is inferred.
+The command prints temporary credentials for local use. HTTP Basic credentials can remain cached until the browser session ends. Use separate private sessions on shared machines.
 
-Optional AI drafting requires OPENAI_API_KEY and OPENAI_MODEL for a compatible Chat Completions model. Clicking Draft sends title, offer, audience and channel to OpenAI. Check data handling requirements first. Manual copy remains available on failure. Requests time out after 20 seconds and are limited to one per user per 30 seconds per process.
+## Configuration
 
-## Deployment checklist
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `USERS` | Required | JSON mapping each username to a role and password of at least 20 characters |
+| `DB` | `market.db` | SQLite file path |
+| `HOST` / `PORT` | `127.0.0.1` / `3000` | Local server address |
+| `ORIGIN` | `http://127.0.0.1:3000` | Exact browser origin for writes. Update it when changing ports. |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | Disabled | Enable drafting with a compatible Chat Completions model |
 
-- Build with `docker build -t marketos .`. Run one instance behind an HTTPS reverse proxy. Set ORIGIN to the exact external HTTPS origin without trailing slash. Inject USERS as a secret with unique random passwords of at least 20 characters per account. The local example prints credentials and is for development only.
-- Example with exported ORIGIN and USERS and a host reverse proxy
-  ```bash
-  docker run -d --name marketos --restart unless-stopped -p 127.0.0.1:3000:3000 \
-    -v marketos-data:/data -e USERS -e ORIGIN marketos
-  ```
-- Keep access private. Enforce authentication rate limits, request timeouts, a 32 KiB body cap and TLS at ingress. Preserve Origin and Authorization. Exclude credentials and bodies from logs. Monitor HTTP failures, disk space and GET /health (SQLite query). Revoke credentials by removing the account and restarting.
-- Use encrypted local persistent storage. Back up with SQLite online backup, for example `sqlite3 market.db '.backup snapshot.db'` for the local path. Test restore offline with `sqlite3 snapshot.db 'PRAGMA integrity_check'` and launch against a copy using DB. Stop writes before rollback and restore into a fresh volume with the matching image. Retain the original volume.
-- Run `node --test test.mjs`. CI also runs smoke.py against Chromium and builds the image. Verify the browser flow and restore on staging before rollout.
+**AI data flow.** When an editor selects **Draft with OpenAI**, MarketOS sends the title, channel, audience and offer to OpenAI. Generated copy follows the same review process as manual copy. If the provider times out after 20 seconds, the editor can continue writing manually.
 
-## Boundaries
+## Testing and deployment
 
-All users share all campaign data and can record placements and deals. Reviewer adds approval privileges. Events track actions, not immutable content revisions. The UI shows the latest eight per campaign from the last 100 global events. The API loads the whole workspace. This is unsuitable for public multi-tenant use or high-volume workloads. Enterprise rollout still needs identity integration, stronger audit retention, load testing, provider verification and operational monitoring. CRM sync, automatic publishing and multi-agent optimization are outside this release.
+```bash
+node --check public/app.js
+node --test test.mjs
+docker build -t marketos .
+```
+
+[GitHub Actions](https://github.com/laithtak/MarketOS/actions) also runs a two-user browser test covering approval, launch, deal tracking and mobile layout.
+
+For an internal deployment, run one instance behind an HTTPS reverse proxy with persistent storage. Follow the [deployment and recovery checklist](docs/operations.md) before accepting real data.
+
+<details>
+<summary><strong>Architecture and operating limits</strong></summary>
+
+- [Server](server.mjs) handles authentication, campaign transitions, SQLite transactions and optional AI calls.
+- [Browser UI](public/) uses plain HTML, CSS and JavaScript. Refresh to see another user's changes. Stale writes are rejected.
+- [API tests](test.mjs) cover permissions, workflow rules and restart persistence. [Browser tests](smoke.py) exercise the interface.
+- The API loads the full workspace. The activity view shows up to eight actions per campaign from the latest 100 global events. It does not retain an immutable copy of each revision.
+- Tenant isolation, SSO, CRM synchronization and automatic publishing are outside the current release.
+
+</details>
+
+## License
+
+[MIT](LICENSE) © Laith AlKhdour
